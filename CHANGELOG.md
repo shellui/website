@@ -29,6 +29,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 - nginx serves 400 and other early errors from `/404.html`, so those responses send the same security headers. `/.well-known` redirects to `/.well-known/`. The publish workflow records the image digest.
 - GitHub Pages still deploys on push to `main` until DNS moves to the image.
 - Theme updates are posted only to the parent origin, never to `*`, and CI actions are pinned to commit SHAs.
+- The image build runs the static site build on the runner's own platform, so the multi-arch publish does not build it under emulation.
 
 ## [0.9.2] - 2026-12-01
 
