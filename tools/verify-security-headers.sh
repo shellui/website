@@ -4,13 +4,19 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-URL="${1:-https://shellui.com/}"
+URL="${1:-${URL:-https://shellui.com/}}"
 CONFIG="${ROOT}/infra/security-headers.json"
+# https://shellui.com only. No userinfo, no other host, no shell metacharacters.
+allowed_url_re='^https://shellui\.com(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?$'
 
 log() { printf '==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ -f "${CONFIG}" ]] || fail "missing ${CONFIG}"
+
+if [[ ! "${URL}" =~ ${allowed_url_re} ]]; then
+  fail "refusing URL whose origin is not https://shellui.com"
+fi
 
 required=(
   Content-Security-Policy

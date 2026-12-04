@@ -22,9 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Verify response headers
+        env:
+          URL: ${{ github.event.inputs.url || 'https://shellui.com/' }}
         run: |
           chmod +x ./tools/verify-security-headers.sh
-          ./tools/verify-security-headers.sh "${{ github.event.inputs.url || 'https://shellui.com/' }}"
+          ./tools/verify-security-headers.sh "$URL"
