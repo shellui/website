@@ -1,8 +1,5 @@
-# Cloudflare edge config
+# Cloudflare
 
-shellui.com is served **directly by GitHub Pages** today (`server: GitHub.com`). Response security headers are not available from Pages alone; if you add Cloudflare (or another proxy) in front of the custom domain, apply headers from the shared JSON.
+shellui.com is still served by GitHub Pages until DNS moves. Pages cannot send response headers. The website image sends the headers in [`../security-headers.json`](../security-headers.json). See [the rollout notes](../../docs/deploy-security-headers.md).
 
-- Canonical header values: [`../security-headers.json`](../security-headers.json)
-- Rollout checklist: [`../../docs/deploy-security-headers.md`](../../docs/deploy-security-headers.md)
-
-Use **Transform Rules** (Modify Response Header) when a proxy is in place. Guideline URL moves use **HTML fallback redirects** in the repo (meta refresh, `location.replace`, `noindex`), not edge 301s.
+Do not add a second copy of those headers in a Cloudflare transform rule. nginx reads the JSON at image build.

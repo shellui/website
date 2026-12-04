@@ -37,7 +37,7 @@ GitHub Actions run on every pull request and on pushes to `develop` / `main`:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check |
+| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check, website image smoke test |
 | `pre-release.yml` | PRs into `main` (and manual dispatch) | `package.json` ↔ `CHANGELOG.md` version alignment, no active Unreleased section, full build + verify |
 
 Locally:
@@ -49,17 +49,37 @@ npm run pre-release          # same checks as the develop → main gate
 
 ## Deploy
 
-GitHub Actions (`.github/workflows/pages.yml`) builds `_site/` and deploys to GitHub Pages on push to `main`. After the first merge, set the repository Pages source to **GitHub Actions** (not "Deploy from branch").
+Two publishes stay side by side until DNS moves.
 
-Missing URLs are served from `_site/404.html`. GitHub Pages only uses that filename at the site root (not `/404/index.html`).
+| Publish | When | What |
+| --- | --- | --- |
+| GitHub Pages | Push to `main` (`.github/workflows/pages.yml`) | `_site/` on GitHub Pages, custom domain `shellui.com` |
+| Docker Hub | GitHub release (`.github/workflows/publish.yml`) | `shellui/website` image for the VPS |
+
+After the first Pages deploy, set the repository Pages source to **GitHub Actions** (not "Deploy from branch").
+
+Missing URLs are served from `_site/404.html`. GitHub Pages only uses that filename at the site root (not `/404/index.html`). The image does the same with nginx `error_page 404`.
+
+### Production image
+
+The image is a multi-stage build. Node 26 compiles the site, then `nginxinc/nginx-unprivileged:1.31-alpine-slim` serves it on port `8080` as user `101`. `GET /health` returns `200`.
+
+```bash
+docker build -t shellui-website:dev .
+docker run --rm -p 8080:8080 shellui-website:dev
+```
+
+Run notes for Docker Hub are in [`docker/README.md`](../docker/README.md).
 
 ### Security headers
 
-GitHub Pages cannot emit CSP, HSTS, or other response headers. Put Cloudflare (or another proxy) in front of the custom domain and apply the values in [`infra/security-headers.json`](../infra/security-headers.json). Rollout checklist: [`docs/deploy-security-headers.md`](deploy-security-headers.md). Verify after edge config:
+GitHub Pages cannot emit CSP, HSTS, or other response headers. The image sends [`infra/security-headers.json`](../infra/security-headers.json) on every response, including `/health`. nginx does not serve dotfiles. `/.well-known/` stays public. nginx does not keep a second copy of the header values. Rollout notes: [`docs/deploy-security-headers.md`](deploy-security-headers.md).
 
 ```bash
-./tools/verify-security-headers.sh
+./tools/verify-security-headers.sh http://127.0.0.1:8080/
 ```
+
+The weekly production check stays paused until DNS points at this image.
 
 Dependabot watches `package-lock.json` and GitHub Actions (`.github/dependabot.yml`). Nunjucks autoescape and intentional raw HTML are documented in [`docs/security-html-policy.md`](security-html-policy.md).
 

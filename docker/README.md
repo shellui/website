@@ -1,0 +1,54 @@
+# Shellui website
+
+This image serves the Shellui website and the guidelines. nginx serves the static build and sends the security headers from the repository.
+
+## What the image contains
+
+- **Base**: `nginxinc/nginx-unprivileged:1.31-alpine-slim`
+- **Port**: `8080`
+- **User**: `101` (non-root)
+- **Health**: `GET /health` returns `200` and the body `ok`
+
+The image reads no environment variables and stores no secrets. The publish workflow builds `linux/amd64` and `linux/arm64`.
+
+## Run the image
+
+```bash
+docker run -p 8080:8080 shellui/website:latest
+```
+
+Open `http://127.0.0.1:8080/`. Put TLS in front of the container on the VPS. Browsers ignore `Strict-Transport-Security` on plain HTTP.
+
+## Headers
+
+The image build reads `infra/security-headers.json` and writes one nginx snippet. Responses send:
+
+- `Content-Security-Policy`, including `frame-ancestors 'none'`
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy`
+- `Permissions-Policy`
+- `Strict-Transport-Security` with `includeSubDomains` and without `preload`
+
+`script-src` allows `'self'`, the hash of the theme boot script, and `'unsafe-eval'` for Alpine expressions. `style-src` allows `'unsafe-inline'`.
+
+## Image tags
+
+The publish workflow pushes these tags:
+
+- **`X.Y.Z`**: release version, such as `0.10.0` from tag `v0.10.0`
+- **`X.Y`**: major and minor, such as `0.10`
+- **`latest`**: the highest stable release
+
+A pre-release, or a stable tag below the highest, leaves `latest` on the highest stable release.
+
+## Health check
+
+The image health check runs wget against `http://127.0.0.1:8080/health`. It runs every 30s, with a 3s timeout, a 5s start period, and 3 retries. nginx returns `200` and the body `ok`.
+
+## Source and license
+
+- [GitHub repository](https://github.com/shellui/website)
+- [Changelog](https://github.com/shellui/website/blob/develop/CHANGELOG.md)
+- [MIT license](https://github.com/shellui/website/blob/develop/LICENSE)
+- [Shellui](https://shellui.com)

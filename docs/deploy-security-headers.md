@@ -1,67 +1,40 @@
 # Security headers for shellui.com
 
-## Hosting today
+shellui.com is still GitHub Pages. Pages cannot send response headers. The production target is the `shellui/website` image on the VPS. nginx in that image sends the headers in [`infra/security-headers.json`](../infra/security-headers.json). The weekly header check stays paused until DNS points at that image.
 
-| Layer | Role |
-| --- | --- |
-| **Build** | GitHub Actions (`.github/workflows/pages.yml`) → `_site/` artifact |
-| **Origin** | GitHub Pages (`shellui.github.io`) |
-| **Custom domain** | `CNAME` → `shellui.com` |
-| **CDN today** | GitHub/Fastly edge (`server: GitHub.com`, `via: varnish`) |
+## Image
 
-GitHub Pages serves static files only. It does **not** support custom response headers (no `_headers`, no `vercel.json`, no repository setting). Any CSP, HSTS, or `X-Content-Type-Options` must be added **in front of** Pages at a proxy/CDN you control.
-
-Verify the live stack before changing DNS:
+The image listens on port `8080` as user `101`. `GET /health` returns `200` and the body `ok`.
 
 ```bash
-curl -sI https://shellui.com/ | grep -E '^(server|via|cf-ray|content-security-policy|strict-transport-security):'
+docker build -t shellui-website:dev .
+docker run --rm -p 8080:8080 shellui-website:dev
 ```
 
-If you see `cf-ray`, Cloudflare is already proxying. If you only see `server: GitHub.com`, headers are still missing (expected until edge config is applied).
+A GitHub release publishes `shellui/website` to Docker Hub. GitHub Pages (`.github/workflows/pages.yml`) still deploys `main` until DNS moves.
 
-## Recommended: Cloudflare in front of GitHub Pages
+Put TLS in front of the container. Browsers ignore `Strict-Transport-Security` on plain HTTP. HSTS is `max-age=31536000; includeSubDomains` and does not include `preload`.
 
-1. Add `shellui.com` (and `www` if used) to Cloudflare.
-2. Point DNS at GitHub Pages:
-   - `@` → CNAME → `<org>.github.io` (proxied / orange cloud)
-   - Keep the repo `CNAME` file as `shellui.com`.
-3. SSL/TLS mode: **Full (strict)**.
-4. Apply response headers from [`infra/security-headers.json`](../infra/security-headers.json).
+## Content-Security-Policy
 
-### Option A — Transform Rules (simplest)
+`infra/security-headers.json` is the only header list. The image build writes it into the nginx snippet.
 
-Cloudflare dashboard → **Rules** → **Transform Rules** → **Modify Response Header** → create one rule:
+`script-src` allows `'self'`, the hash of `src/_includes/theme-boot.js`, and `'unsafe-eval'`. Alpine evaluates template expressions with `new Function`, so `'unsafe-eval'` stays. The theme boot script stays inline so the first paint can set the dark theme. Its hash replaces `'unsafe-inline'`. `style-src` still allows `'unsafe-inline'` for style attributes.
 
-- **When:** `(http.host eq "shellui.com") or (http.host eq "www.shellui.com")`
-- **Then:** set static headers listed in `infra/security-headers.json` (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`).
+`frame-ancestors 'none'` and `X-Frame-Options: DENY` keep the marketing site out of frames.
 
-Copy values verbatim from the JSON file so the repo stays the single source of truth.
+## Check
 
-## CSP notes
-
-The policy in `infra/security-headers.json` matches the current site:
-
-- Self-hosted `@shellui/sdk` tiny at `/assets/js/shellui.tiny.js` (see `src/_includes/layouts/base.njk`)
-- Inline boot script for theme / `color-scheme` (needs `'unsafe-inline'` until nonced)
-- Self-hosted Alpine, Elements, site JS, CSS, and React islands
-
-If you add a new third-party script or iframe, update `infra/security-headers.json` and re-run verification.
-
-## Verification
-
-After edge config is live:
+Against the running image:
 
 ```bash
-./tools/verify-security-headers.sh
-# or against a staging host:
-./tools/verify-security-headers.sh https://staging.example.com
+./tools/verify-security-headers.sh http://127.0.0.1:8080/
 ```
 
-Optional: trigger the **Verify security headers** workflow (`.github/workflows/security-headers.yml`) from the Actions tab after DNS/header rollout.
+Against production, after DNS moves:
 
-## GitHub Pages limitations (honest checklist)
+```bash
+./tools/verify-security-headers.sh https://shellui.com/
+```
 
-- [ ] Headers cannot be set in this repository alone; edge proxy required.
-- [ ] GitHub Pages cache TTL (~10 minutes) still applies to HTML/assets; fingerprinting uses `?v=` (see `eleventy.config.js`).
-- [ ] HSTS preload only makes sense once **all** subdomains serve HTTPS with a valid cert.
-- [ ] Until Cloudflare (or equivalent) is proxied, `curl -sI https://shellui.com/` will **not** show CSP/HSTS — that is expected.
+The manual workflow `.github/workflows/security-headers.yml` stays available. Its weekly schedule stays off until the public site is served by this image.

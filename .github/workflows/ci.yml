@@ -126,3 +126,22 @@ jobs:
             README.md
             CHANGELOG.md
           fail: true
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Build image
+        run: docker build -t shellui-website:ci .
+
+      - name: Smoke test
+        run: |
+          chmod +x ./tools/smoke-website-image.sh ./tools/verify-security-headers.sh
+          ./tools/smoke-website-image.sh shellui-website:ci
+
+      - name: Container logs
+        if: always()
+        run: docker logs shellui-website-smoke || true

@@ -15,7 +15,7 @@
     <div x-show="tab === 'login'" role="tabpanel">
       <h3 class="mb-2 text-lg font-semibold">Email and password</h3>
       <p class="mb-4 text-sm text-gray-600 dark:text-gray-400">Shellui ships a sign-in screen as part of the shell. Protected routes redirect here, then return you to the page you asked for.</p>
-      <form class="flex max-w-sm flex-col gap-3" action="#" method="get" onsubmit="return false">
+      <form class="flex max-w-sm flex-col gap-3" action="#" method="get" @submit.prevent>
         <label class="text-sm font-medium" for="demo-email">Email</label>
         <input class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50" id="demo-email" name="email" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="you@company.com…" />
         <label class="text-sm font-medium" for="demo-password">Password</label>
