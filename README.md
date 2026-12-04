@@ -37,7 +37,16 @@ npm run build && npm run verify
 npm run pre-release   # same checks as the develop to main gate
 ```
 
-Every push to `main` deploys `_site/` to GitHub Pages. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
+Every push to `main` deploys `_site/` to GitHub Pages. That deploy stays until DNS moves to the `shellui/website` image. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Docker
+
+The production image is `shellui/website`. It serves the built site on port `8080` as user `101`, and `GET /health` returns `200`. A GitHub release publishes the image. Headers come from [`infra/security-headers.json`](infra/security-headers.json).
+
+```bash
+docker build -t shellui-website:dev .
+docker run --rm -p 8080:8080 shellui-website:dev
+```
 
 ## Contributing
 
