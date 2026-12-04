@@ -73,7 +73,7 @@ Run notes for Docker Hub are in [`docker/README.md`](../docker/README.md).
 
 ### Security headers
 
-GitHub Pages cannot emit CSP, HSTS, or other response headers. The image sends [`infra/security-headers.json`](../infra/security-headers.json) on every response, including `/health`. nginx does not serve dotfiles. `/.well-known/` stays public. nginx does not keep a second copy of the header values. Rollout notes: [`docs/deploy-security-headers.md`](deploy-security-headers.md).
+GitHub Pages cannot emit CSP, HSTS, or other response headers. The image sends [`infra/security-headers.json`](../infra/security-headers.json) on every response, including `/health` and early errors such as 400. nginx does not serve dotfiles. `/.well-known` redirects to `/.well-known/`. nginx does not keep a second copy of the header values. Rollout notes: [`docs/deploy-security-headers.md`](deploy-security-headers.md).
 
 ```bash
 ./tools/verify-security-headers.sh http://127.0.0.1:8080/
