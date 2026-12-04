@@ -69,6 +69,20 @@ missing_code="$(curl -sS -o "${missing_body}" -w '%{http_code}' "http://127.0.0.
 assert_headers "missing path" "$(curl -sSI "http://127.0.0.1:${PORT}/does-not-exist-web01")"
 rm -f "${missing_body}"
 
+# nginx reports an oversized header as 494, then as 400. The built-in page has no add_header.
+overflow="$(head -c 20000 /dev/zero | tr '\0' A)"
+early_headers="$(mktemp)"
+early_code="$(curl -sS -D "${early_headers}" -o /dev/null -w '%{http_code}' \
+  -H "X-Overflow: ${overflow}" \
+  "http://127.0.0.1:${PORT}/" || true)"
+[[ "${early_code}" == "400" ]] || {
+  printf 'ERROR: oversized header returned %s\n' "${early_code}" >&2
+  printf '%s\n' "$(cat "${early_headers}")" >&2
+  exit 1
+}
+assert_headers "early 400" "$(cat "${early_headers}")"
+rm -f "${early_headers}"
+
 docker exec -u 0 "${NAME}" sh -c 'mkdir -p /usr/share/nginx/html/listing-test && printf secret > /usr/share/nginx/html/.secret-file && printf secret > /usr/share/nginx/html/listing-test/.hidden'
 dot_body="$(mktemp)"
 for path in /.secret-file /listing-test/.hidden; do
@@ -83,6 +97,20 @@ for path in /.secret-file /listing-test/.hidden; do
   fi
 done
 rm -f "${dot_body}"
+well_dir_headers="$(mktemp)"
+well_dir_code="$(curl -sS -D "${well_dir_headers}" -o /dev/null -w '%{http_code}' \
+  "http://127.0.0.1:${PORT}/.well-known")"
+[[ "${well_dir_code}" == "301" ]] || {
+  printf 'ERROR: /.well-known returned %s\n' "${well_dir_code}" >&2
+  exit 1
+}
+if ! grep -Eqi '^location:[[:space:]]+(https?://[^/[:space:]]+(:[0-9]+)?)?/\.well-known/[[:space:]]*$' "${well_dir_headers}"; then
+  printf 'ERROR: /.well-known Location is not /.well-known/\n' >&2
+  printf '%s\n' "$(cat "${well_dir_headers}")" >&2
+  exit 1
+fi
+assert_headers "GET /.well-known" "$(cat "${well_dir_headers}")"
+rm -f "${well_dir_headers}"
 well_code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/.well-known/security.txt")"
 [[ "${well_code}" == "200" ]] || {
   printf 'ERROR: /.well-known/security.txt returned %s\n' "${well_code}" >&2

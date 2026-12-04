@@ -21,7 +21,7 @@ Open `http://127.0.0.1:8080/`. Put TLS in front of the container on the VPS. Bro
 
 ## Headers
 
-The image build reads `infra/security-headers.json` and writes one nginx snippet. Responses send:
+The image build reads `infra/security-headers.json` and writes one nginx snippet. Responses send the same headers on success and on error pages, including nginx 400 responses:
 
 - `Content-Security-Policy`, including `frame-ancestors 'none'`
 - `X-Frame-Options: DENY`
