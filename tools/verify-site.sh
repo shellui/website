@@ -146,7 +146,8 @@ grep -qF '| `background`' "${SITE}/design.md" || fail "/design.md missing token 
 grep -q '#8a6300' "${SITE}/design.md" || fail "/design.md must use text gold #8a6300"
 grep -q 'noindex' "${SITE}/brand-assets/index.html" || fail "brand-assets redirect stub must be noindex"
 grep -q 'guidelines/brand/#downloads' "${SITE}/brand-assets/index.html" || fail "brand-assets redirect must target brand downloads with hash"
-grep -q 'location.replace' "${SITE}/brand-assets/index.html" || fail "brand-assets redirect must use location.replace"
+grep -q 'assets/js/redirect.js' "${SITE}/brand-assets/index.html" || fail "brand-assets redirect must load redirect.js"
+grep -q 'location.replace' "${ROOT}/src/assets/js/redirect.js" || fail "redirect.js must use location.replace"
 grep -q 'noindex' "${SITE}/guidelines/design/index.html" || fail "design redirect stub must be noindex"
 grep -q '/guidelines/interface/' "${SITE}/guidelines/design/index.html" || fail "design URL must redirect to interface"
 grep -q '/guidelines/interface/' "${SITE}/guidelines/web-design/index.html" || fail "web-design URL must redirect to interface"
@@ -234,5 +235,8 @@ changelog_050="$(sed -n '/>v0\.5\.0</,/>v0\.4\.1</p' "${SITE}/changelog/index.ht
 if printf '%s' "${changelog_050}" | grep -qiE 'Flutter Web|🗑 Removed|Removed</h3>'; then
   fail "changelog page must not show a Removed / Flutter section for 0.5.0"
 fi
+
+log "Checking CSP source and inline scripts"
+node "${ROOT}/tools/verify-csp.mjs"
 
 printf 'OK: _site/ looks ready to deploy\n'

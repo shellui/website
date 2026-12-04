@@ -33,7 +33,6 @@ ogDescription: Open-source web app platform with navigation, authentication, adm
         class="agent-prompt copy-btn group flex h-11 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-md border border-gray-200 bg-white text-left shadow-xs hover:border-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:ml-auto lg:w-auto dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
         data-copy="{{ agentPrompt }}"
         aria-label="Copy prompt for your agent: {{ agentPrompt }}"
-        onclick="window.shelluiCopyPrompt && window.shelluiCopyPrompt(this)"
       >
         <span class="flex h-full shrink-0 items-center border-r border-gray-200 px-3 text-gray-400 dark:border-gray-800 dark:text-gray-500">{% include "agent-marks.njk" %}</span>
         <span class="relative h-full min-w-0 flex-1" aria-hidden="true">

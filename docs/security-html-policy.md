@@ -11,6 +11,7 @@ Front matter fields (`title`, `author`, `lede`, nav labels, etc.) and any new te
 | Location | Variable | Why `safe` |
 | --- | --- | --- |
 | `layouts/base.njk` | `content` | Child layout output (already structured page HTML from Eleventy) |
+| `layouts/base.njk` | `themeBoot` | Inline theme boot script. The text is `src/_includes/theme-boot.js`, hashed into `script-src` |
 | `layouts/page.njk`, `layouts/post.njk`, `layouts/feature.njk` | `content` | Markdown body rendered to HTML at build time from repo sources |
 | `layouts/guidelines.njk` | `topicData.html` | Markdown-it output with `html: false` (no raw HTML in source) |
 | `changelog/index.njk` | `item` | Build-time markdown → limited inline HTML via `tools/changelog-markdown.mjs` (`assertSafeChangelogHtml`) |

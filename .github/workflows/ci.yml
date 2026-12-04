@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -44,22 +44,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+
+      - name: Theme sync and workflow pins
+        run: |
+          node ./tools/verify-web-02.mjs
+          chmod +x ./tools/verify-web-03.sh
+          ./tools/verify-web-03.sh
 
       - name: Secret scan (gitleaks)
         run: |
           set -euo pipefail
           version=8.28.0
+          # Published checksum for gitleaks_8.28.0_linux_x64.tar.gz.
+          checksum=a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
           install_dir="${RUNNER_TEMP}/gitleaks"
+          archive="${install_dir}/gitleaks.tar.gz"
           mkdir -p "${install_dir}"
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz" \
-            | tar -xz -C "${install_dir}" gitleaks
+            -o "${archive}"
+          echo "${checksum}  ${archive}" | sha256sum -c -
+          tar -xz -C "${install_dir}" -f "${archive}" gitleaks
           "${install_dir}/gitleaks" detect --source . --verbose --redact --exit-code 1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -103,10 +114,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Link check (lychee)
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --config .lychee.toml
@@ -115,3 +126,22 @@ jobs:
             README.md
             CHANGELOG.md
           fail: true
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Build image
+        run: docker build -t shellui-website:ci .
+
+      - name: Smoke test
+        run: |
+          chmod +x ./tools/smoke-website-image.sh ./tools/verify-security-headers.sh
+          ./tools/smoke-website-image.sh shellui-website:ci
+
+      - name: Container logs
+        if: always()
+        run: docker logs shellui-website-smoke || true

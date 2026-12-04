@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [0.10.0] - 2026-12-04
+
+### 🔒 Security
+
+- The production image `shellui/website` serves the static site with unprivileged nginx and sends the headers in `infra/security-headers.json`, including on `/health`. HSTS keeps `includeSubDomains` and omits preload. The theme boot script is hashed, so `script-src` drops `'unsafe-inline'`. Alpine still needs `'unsafe-eval'`. nginx does not serve dotfiles. `/.well-known/` stays public.
+- nginx serves 400 and other early errors from `/404.html`, so those responses send the same security headers. `/.well-known` redirects to `/.well-known/`. The publish workflow records the image digest.
+- GitHub Pages still deploys on push to `main` until DNS moves to the image.
+- Theme updates are posted only to the parent origin, never to `*`, and CI actions are pinned to commit SHAs.
+- The image build runs the static site build on the runner's own platform, so the multi-arch publish does not build it under emulation.
+
 ## [0.9.2] - 2026-12-01
 
 ### 🏗 Chore

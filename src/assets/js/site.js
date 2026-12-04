@@ -2,7 +2,6 @@
   const html = document.documentElement;
   const toggles = document.querySelectorAll(".theme-toggle");
   const embedded = window.parent !== window;
-  let cachedSettings = null;
 
   function applyTheme(mode) {
     const isDark = mode === "dark";
@@ -31,19 +30,57 @@
       : "light";
   }
 
+  // Same resolution order as the SDK resolveParentTargetOrigin.
+  function resolveParentTargetOrigin() {
+    if (window.parent === window) return window.location.origin;
+    try {
+      const parentOrigin = window.parent.location.origin;
+      if (
+        typeof parentOrigin === "string" &&
+        parentOrigin &&
+        parentOrigin !== "null"
+      ) {
+        return parentOrigin;
+      }
+    } catch {
+      // Cross-origin parent. Fall through to ancestorOrigins and referrer.
+    }
+    const ancestors = document.location.ancestorOrigins;
+    const ancestorOrigin = ancestors?.[0];
+    if (ancestorOrigin) return ancestorOrigin;
+    if (document.referrer) {
+      try {
+        return new URL(document.referrer).origin;
+      } catch {
+        // Ignore a referrer that is not a URL.
+      }
+    }
+    return null;
+  }
+
+  function isConcreteOrigin(origin) {
+    return (
+      typeof origin === "string" &&
+      origin !== "" &&
+      origin !== "*" &&
+      origin !== "null"
+    );
+  }
+
   function sendColorSchemeToShell(colorScheme) {
-    if (!embedded || !cachedSettings) return;
-    const nextSettings = {
-      ...cachedSettings,
-      appearance: {
-        ...(cachedSettings.appearance ?? {}),
-        colorScheme,
-      },
-    };
-    cachedSettings = nextSettings;
+    if (!embedded) return;
+    const targetOrigin = resolveParentTargetOrigin();
+    if (!isConcreteOrigin(targetOrigin)) return;
     parent.postMessage(
-      { type: "SHELLUI_SETTINGS_UPDATED", payload: { settings: nextSettings } },
-      "*",
+      {
+        type: "SHELLUI_SETTINGS_UPDATED",
+        payload: {
+          settings: {
+            appearance: { colorScheme },
+          },
+        },
+      },
+      targetOrigin,
     );
   }
 
@@ -85,28 +122,11 @@
     const shell = window.shellui;
     if (!shell) return;
 
-    window.addEventListener("message", (event) => {
-      const data = event.data;
-      if (!data || typeof data !== "object" || typeof data.type !== "string") {
-        return;
-      }
-      if (
-        data.type === "SHELLUI_SETTINGS" ||
-        data.type === "SHELLUI_SETTINGS_UPDATED"
-      ) {
-        const settings = data.payload?.settings;
-        if (settings) cachedSettings = settings;
-      }
-    });
-
     const syncFromShell = (theme) => {
       if (theme?.mode) applyTheme(theme.mode);
     };
 
     shell.on("theme", syncFromShell);
-
-    // Settings may have arrived before this deferred script ran.
-    parent.postMessage({ type: "SHELLUI_SETTINGS_REQUESTED" }, "*");
 
     if (shell.initialized) {
       syncFromShell(shell.theme);
