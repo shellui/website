@@ -26,32 +26,68 @@ fi
 
 [[ "$(curl -fsS "http://127.0.0.1:${PORT}/health")" == "ok" ]]
 
-headers="$(curl -fsSI "http://127.0.0.1:${PORT}/")"
-printf '%s\n' "${headers}"
-
-need() {
-  if ! printf '%s\n' "${headers}" | grep -qi "$1"; then
-    printf 'ERROR: response missing %s\n' "$1" >&2
+assert_headers() {
+  local label="$1"
+  local blob="$2"
+  local pattern
+  for pattern in \
+    '^content-security-policy:' \
+    '^x-content-type-options:.*nosniff' \
+    '^referrer-policy:.*strict-origin-when-cross-origin' \
+    '^permissions-policy:' \
+    '^x-frame-options:.*DENY' \
+    "frame-ancestors 'none'" \
+    '^strict-transport-security:.*max-age=31536000'
+  do
+    if ! printf '%s\n' "${blob}" | grep -qi "${pattern}"; then
+      printf 'ERROR: %s missing %s\n' "${label}" "${pattern}" >&2
+      printf '%s\n' "${blob}" >&2
+      exit 1
+    fi
+  done
+  if printf '%s\n' "${blob}" | grep -qi '^strict-transport-security:.*preload'; then
+    printf 'ERROR: %s HSTS includes preload\n' "${label}" >&2
+    exit 1
+  fi
+  if printf '%s\n' "${blob}" | grep -Eqi "script-src[^;]*'unsafe-inline'"; then
+    printf 'ERROR: %s script-src still includes unsafe-inline\n' "${label}" >&2
     exit 1
   fi
 }
 
-need '^content-security-policy:'
-need '^x-content-type-options:.*nosniff'
-need '^referrer-policy:.*strict-origin-when-cross-origin'
-need '^permissions-policy:'
-need '^x-frame-options:.*DENY'
-need "frame-ancestors 'none'"
-need '^strict-transport-security:.*max-age=31536000'
+headers="$(curl -fsSI "http://127.0.0.1:${PORT}/")"
+printf '%s\n' "${headers}"
+assert_headers "GET /" "${headers}"
+assert_headers "GET /health" "$(curl -fsSI "http://127.0.0.1:${PORT}/health")"
 
-if printf '%s\n' "${headers}" | grep -qi '^strict-transport-security:.*preload'; then
-  printf 'ERROR: HSTS must not include preload\n' >&2
+missing_body="$(mktemp)"
+missing_code="$(curl -sS -o "${missing_body}" -w '%{http_code}' "http://127.0.0.1:${PORT}/does-not-exist-web01")"
+[[ "${missing_code}" == "404" ]] || {
+  printf 'ERROR: missing path returned %s\n' "${missing_code}" >&2
   exit 1
-fi
-if printf '%s\n' "${headers}" | grep -Eqi "script-src[^;]*'unsafe-inline'"; then
-  printf 'ERROR: script-src still includes unsafe-inline\n' >&2
+}
+assert_headers "missing path" "$(curl -sSI "http://127.0.0.1:${PORT}/does-not-exist-web01")"
+rm -f "${missing_body}"
+
+docker exec -u 0 "${NAME}" sh -c 'mkdir -p /usr/share/nginx/html/listing-test && printf secret > /usr/share/nginx/html/.secret-file && printf secret > /usr/share/nginx/html/listing-test/.hidden'
+dot_body="$(mktemp)"
+for path in /.secret-file /listing-test/.hidden; do
+  dot_code="$(curl -sS -o "${dot_body}" -w '%{http_code}' "http://127.0.0.1:${PORT}${path}")"
+  [[ "${dot_code}" != "200" ]] || {
+    printf 'ERROR: %s was served\n' "${path}" >&2
+    exit 1
+  }
+  if grep -q 'secret' "${dot_body}"; then
+    printf 'ERROR: %s leaked the dotfile body\n' "${path}" >&2
+    exit 1
+  fi
+done
+rm -f "${dot_body}"
+well_code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/.well-known/security.txt")"
+[[ "${well_code}" == "200" ]] || {
+  printf 'ERROR: /.well-known/security.txt returned %s\n' "${well_code}" >&2
   exit 1
-fi
+}
 
 homepage="$(mktemp)"
 curl -fsS "http://127.0.0.1:${PORT}/" -o "${homepage}"

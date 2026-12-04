@@ -3,7 +3,7 @@
 # Static Shellui website. The image holds no secrets.
 # Response headers are generated from infra/security-headers.json.
 
-FROM node:26.13.1-alpine AS build
+FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
 
 WORKDIR /src/website
 
@@ -15,7 +15,7 @@ RUN npm run build \
  && node tools/verify-csp.mjs \
  && node tools/render-nginx-security-headers.mjs /tmp/security-headers.conf
 
-FROM nginxinc/nginx-unprivileged:1.31-alpine-slim
+FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
 
 USER root
 RUN mkdir -p /etc/nginx/snippets && chown 101:101 /etc/nginx/snippets

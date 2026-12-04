@@ -25,7 +25,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 ### 🔒 Security
 
-- The production image `shellui/website` serves the static site with unprivileged nginx and sends the headers in `infra/security-headers.json`. HSTS keeps `includeSubDomains` and omits preload. The theme boot script is hashed, so `script-src` drops `'unsafe-inline'`. Alpine still needs `'unsafe-eval'`.
+- The production image `shellui/website` serves the static site with unprivileged nginx and sends the headers in `infra/security-headers.json`, including on `/health`. HSTS keeps `includeSubDomains` and omits preload. The theme boot script is hashed, so `script-src` drops `'unsafe-inline'`. Alpine still needs `'unsafe-eval'`. nginx does not serve dotfiles. `/.well-known/` stays public.
 - GitHub Pages still deploys on push to `main` until DNS moves to the image.
 
 ## [0.9.2] - 2026-12-01
