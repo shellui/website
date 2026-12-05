@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [0.10.1] - 2026-12-05
+
+### 🛠 Improvements
+
+- nginx caches `/assets/` (query-fingerprinted JS, CSS, and fonts) for one year as `immutable`. Unhashed images under `/img/` and the root favicon files use `public, max-age=86400, stale-while-revalidate=604800`. HTML, `robots.txt`, `sitemap.xml`, `llms.txt`, and other entry points keep `no-cache` and ETag so deploys show up after a revalidation. Text responses stay gzip compressed.
+
 ## [0.10.0] - 2026-12-04
 
 ### 🔒 Security
