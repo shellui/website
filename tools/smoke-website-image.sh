@@ -55,10 +55,37 @@ assert_headers() {
   fi
 }
 
+assert_cache() {
+  local label="$1"
+  local blob="$2"
+  local expected="$3"
+  if ! printf '%s\n' "${blob}" | grep -qiE "^cache-control:[[:space:]]*${expected}[[:space:]]*$"; then
+    printf 'ERROR: %s Cache-Control is not %s\n' "${label}" "${expected}" >&2
+    printf '%s\n' "${blob}" >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "${blob}" | grep -qiE '^etag:'; then
+    printf 'ERROR: %s missing ETag\n' "${label}" >&2
+    printf '%s\n' "${blob}" >&2
+    exit 1
+  fi
+}
+
+fetch_headers() {
+  curl -sSI "$1"
+}
+
 headers="$(curl -fsSI "http://127.0.0.1:${PORT}/")"
 printf '%s\n' "${headers}"
 assert_headers "GET /" "${headers}"
+assert_cache "GET /" "${headers}" "no-cache"
 assert_headers "GET /health" "$(curl -fsSI "http://127.0.0.1:${PORT}/health")"
+assert_cache "GET /assets/css/site.css" "$(fetch_headers "http://127.0.0.1:${PORT}/assets/css/site.css")" "public, max-age=31536000, immutable"
+assert_cache "GET /img/favicon.ico" "$(fetch_headers "http://127.0.0.1:${PORT}/img/favicon.ico")" "public, max-age=86400, stale-while-revalidate=604800"
+assert_cache "GET /favicon.ico" "$(fetch_headers "http://127.0.0.1:${PORT}/favicon.ico")" "public, max-age=86400, stale-while-revalidate=604800"
+assert_cache "GET /robots.txt" "$(fetch_headers "http://127.0.0.1:${PORT}/robots.txt")" "no-cache"
+assert_cache "GET /sitemap.xml" "$(fetch_headers "http://127.0.0.1:${PORT}/sitemap.xml")" "no-cache"
+assert_cache "GET /llms.txt" "$(fetch_headers "http://127.0.0.1:${PORT}/llms.txt")" "no-cache"
 
 missing_body="$(mktemp)"
 missing_code="$(curl -sS -o "${missing_body}" -w '%{http_code}' "http://127.0.0.1:${PORT}/does-not-exist-web01")"
@@ -66,7 +93,9 @@ missing_code="$(curl -sS -o "${missing_body}" -w '%{http_code}' "http://127.0.0.
   printf 'ERROR: missing path returned %s\n' "${missing_code}" >&2
   exit 1
 }
-assert_headers "missing path" "$(curl -sSI "http://127.0.0.1:${PORT}/does-not-exist-web01")"
+missing_headers="$(curl -sSI "http://127.0.0.1:${PORT}/does-not-exist-web01")"
+assert_headers "missing path" "${missing_headers}"
+assert_cache "missing path" "${missing_headers}" "no-cache"
 rm -f "${missing_body}"
 
 # nginx reports an oversized header as 494, then as 400. The built-in page has no add_header.
@@ -110,6 +139,11 @@ if ! grep -Eqi '^location:[[:space:]]+(https?://[^/[:space:]]+(:[0-9]+)?)?/\.wel
   exit 1
 fi
 assert_headers "GET /.well-known" "$(cat "${well_dir_headers}")"
+if grep -qiE '^cache-control:.*(max-age=31536000|immutable)' "${well_dir_headers}"; then
+  printf 'ERROR: /.well-known redirect is cached for too long\n' >&2
+  cat "${well_dir_headers}" >&2
+  exit 1
+fi
 rm -f "${well_dir_headers}"
 well_code="$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/.well-known/security.txt")"
 [[ "${well_code}" == "200" ]] || {
