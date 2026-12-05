@@ -32,6 +32,13 @@ The image build reads `infra/security-headers.json` and writes one nginx snippet
 
 `script-src` allows `'self'`, the hash of the theme boot script, and `'unsafe-eval'` for Alpine expressions. `style-src` allows `'unsafe-inline'`.
 
+## Caching
+
+- `/assets/` (JS, CSS, fonts, fingerprinted with a `?v=` query): `Cache-Control: public, max-age=31536000, immutable`
+- `/img/` and the root favicon files: `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`
+- HTML and other entry points (`robots.txt`, `sitemap.xml`, `llms.txt`, feeds): `Cache-Control: no-cache`, with ETag
+- Error pages also send `no-cache`. nginx still emits ETag and compresses text with gzip. This image does not include a brotli module.
+
 ## Image tags
 
 The publish workflow pushes these tags:
