@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [0.11.0] - Unreleased
+
+### ✨ Feature
+
+- Blog post: One sign-in for your apps, backends, CLI and agents.
+
 ## [0.10.1] - 2026-12-05
 
 ### 🛠 Improvements
