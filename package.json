@@ -47,7 +47,7 @@
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
-    "@shellui/sdk": "^0.8.7",
+    "@shellui/sdk": "^0.10.0",
     "@tailwindplus/elements": "^1.0.22",
     "@xyflow/react": "^13.0.3",
     "alpinejs": "^3.17.5",
