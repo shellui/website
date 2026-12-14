@@ -58,7 +58,9 @@ The client address is the last value in `X-Forwarded-For`. Caddy appends that va
 
 IPv4 is written with the last octet set to `0`. IPv6 keeps the first 48 bits. Any other value is `-`.
 
-The path has no query string and stops at 200 characters. The User-Agent stops at 200 characters. The Referer header is not logged.
+The path has no query string and stops at 200 characters. A `%3F` or a semicolon in the path stays in that line. The User-Agent stops at 200 characters. The Referer header is not in the access log.
+
+nginx error lines can still include the request URI, with its query string. A failed syslog send can write the Referer into the container error log. The client field on those lines is the socket peer, which is the proxy in production.
 
 Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` to the SigNoz host and User Datagram Protocol (UDP) port. `SHELLUI_ACCESS_LOG_SYSLOG_TAG` defaults to `website`.
 

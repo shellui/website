@@ -40,6 +40,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 
 - Access logs store a truncated client address: the last `X-Forwarded-For` value, IPv4 with the last octet set to `0`, IPv6 kept to the first 48 bits, and `-` for anything else. The path drops the query string and stops at 200 characters. The User-Agent stops at 200 characters. The Referer is omitted. `GET /health` is not logged.
 - Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` to the SigNoz host and UDP port to send that JSON line over syslog. The tag defaults to `website`. With the address set, syslog is the only access log. With it unset, the same line goes to stdout. The image default log (full client IP) is off.
+- nginx error lines can still include the request URI. A failed syslog send can include the Referer in the container error log. The client field on those lines is the socket peer.
 
 ## [0.11.0] - 2026-12-08
 
