@@ -43,7 +43,7 @@ A GitHub release publishes the `shellui/website` image. Coolify runs that image 
 
 The production image is `shellui/website`. It serves the built site on port `8080` as user `101`, and `GET /health` returns `200`. A GitHub release publishes the image. Headers come from [`infra/security-headers.json`](infra/security-headers.json).
 
-Access logs keep a truncated client address and omit the query string and the Referer. The [Docker image readme](docker/README.md) lists the fields and the SigNoz syslog setting.
+Access logs keep a truncated client address and omit the query string and the Referer. Error logs use that same syslog address, or stderr at `crit` when it is unset. The [Docker image readme](docker/README.md) lists the fields and the SigNoz syslog setting.
 
 ```bash
 docker build -t shellui-website:dev .

@@ -9,8 +9,9 @@ This image serves the Shellui website and the guidelines. nginx serves the stati
 - **User**: `101` (non-root)
 - **Health**: `GET /health` returns `200` and the body `ok`
 - **Access log**: truncated JSON on stdout, or UDP syslog when `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` is set
+- **Error log**: stderr at `crit` or more severe, or that same syslog sink at `warn` or more severe when the address is set
 
-The image stores no secrets. It reads `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` and `SHELLUI_ACCESS_LOG_SYSLOG_TAG` for the access log. The publish workflow builds `linux/amd64` and `linux/arm64`.
+The image stores no secrets. It reads `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` and `SHELLUI_ACCESS_LOG_SYSLOG_TAG` for the access log and the error log. The publish workflow builds `linux/amd64` and `linux/arm64`.
 
 ## Run the image
 
@@ -73,6 +74,14 @@ docker run --rm -p 8080:8080 \
 ```
 
 `192.0.2.10:514` stands in for the SigNoz syslog host and UDP port.
+
+## Error logs
+
+nginx writes `error_log` to stderr at `crit` or more severe when `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` is unset. Local Docker logs keep critical failures.
+
+With the address set, nginx writes `error_log` to that syslog server at `warn` or more severe. The tag is `SHELLUI_ACCESS_LOG_SYSLOG_TAG`, and the default is `website`. stderr does not receive a copy.
+
+An error line can include the request, the query string, and the Referer. The collector receives that line. The address and tag rules match the access log.
 
 ## Health check
 
