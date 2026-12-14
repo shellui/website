@@ -9,7 +9,7 @@ PORT="${PORT:-8080}"
 
 docker run --rm --entrypoint nginx "${IMAGE}" -t
 docker run --rm --entrypoint sh "${IMAGE}" -c \
-  'test -x /docker-entrypoint.d/45-shellui-access-log.sh && test "$(stat -c %u /tmp/shellui-access-log.conf)" = 101'
+  'test -x /docker-entrypoint.d/45-shellui-access-log.sh && test "$(stat -c %u /tmp/shellui-access-log.conf)" = 101 && test "$(stat -c %u /tmp/shellui-error-log.conf)" = 101 && test "$(cat /tmp/shellui-error-log.conf)" = "error_log stderr crit;" && grep -qx "include /tmp/shellui-error-log.conf;" /etc/nginx/nginx.conf && ! grep -q "/var/log/nginx/error.log" /etc/nginx/nginx.conf'
 if ! docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${IMAGE}" \
   | grep -qx 'SHELLUI_ACCESS_LOG_SYSLOG_TAG=website'; then
   printf 'ERROR: image is missing SHELLUI_ACCESS_LOG_SYSLOG_TAG=website\n' >&2
@@ -264,6 +264,19 @@ if printf '%s\n' "${main_access}" | grep -E -q 'access\.log|/dev/stdout|syslog:'
   printf '%s\n' "${main_access}" >&2
   exit 1
 fi
+if docker exec "${NAME}" grep -q '/var/log/nginx/error.log' /etc/nginx/nginx.conf; then
+  printf 'ERROR: image nginx.conf still logs errors to the stderr symlink\n' >&2
+  exit 1
+fi
+if ! docker exec "${NAME}" grep -qx 'include /tmp/shellui-error-log.conf;' /etc/nginx/nginx.conf; then
+  printf 'ERROR: image nginx.conf does not include the error log snippet\n' >&2
+  exit 1
+fi
+stdout_err_conf="$(docker exec "${NAME}" cat /tmp/shellui-error-log.conf)"
+[[ "${stdout_err_conf}" == 'error_log stderr crit;' ]] || {
+  printf 'ERROR: stdout mode error log config is %s\n' "${stdout_err_conf}" >&2
+  exit 1
+}
 if docker exec "${NAME}" grep -nE 'http_referer|real_ip|realip' /etc/nginx/conf.d/default.conf; then
   printf 'ERROR: default.conf logs Referer or loads realip\n' >&2
   exit 1
@@ -324,14 +337,30 @@ cleanup_syslog() {
 }
 trap cleanup_syslog EXIT
 
-python3 - "${SYSLOG_PORT}" "${syslog_capture}" <<'PY' &
+# A second bind on this port races the listener and makes it exit. The ready
+# file is created only after the listener holds the port.
+syslog_ready="${syslog_capture}.ready"
+rm -f "${syslog_ready}"
+python3 - "${SYSLOG_PORT}" "${syslog_capture}" "${syslog_ready}" <<'PY' &
 import socket
 import sys
+import time
 
 port = int(sys.argv[1])
 path = sys.argv[2]
+ready = sys.argv[3]
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.bind(("127.0.0.1", port))
+deadline = time.monotonic() + 5
+while True:
+    try:
+        sock.bind(("127.0.0.1", port))
+        break
+    except OSError:
+        if time.monotonic() >= deadline:
+            raise
+        time.sleep(0.05)
+with open(ready, "w", encoding="ascii") as handle:
+    handle.write("ok\n")
 sock.settimeout(60)
 chunks = []
 try:
@@ -348,20 +377,12 @@ PY
 UDP_PID=$!
 
 bound=0
-for _ in $(seq 1 20); do
-  # Exit 0 means the listener already holds the port.
-  if python3 -c 'import socket,sys;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
-try:
-    s.bind(("127.0.0.1", int(sys.argv[1])))
-except OSError:
-    sys.exit(0)
-finally:
-    s.close()
-sys.exit(1)' "${SYSLOG_PORT}"; then
+for _ in $(seq 1 50); do
+  if [[ -f "${syslog_ready}" ]]; then
     bound=1
     break
   fi
-  sleep 0.2
+  sleep 0.1
 done
 if [[ "${bound}" -ne 1 ]]; then
   printf 'ERROR: syslog listener did not bind\n' >&2
@@ -392,8 +413,20 @@ syslog_conf="$(docker exec "${SYSLOG_NAME}" cat /tmp/shellui-access-log.conf)"
   printf 'ERROR: syslog access log config is %s\n' "${syslog_conf}" >&2
   exit 1
 }
+syslog_err_conf="$(docker exec "${SYSLOG_NAME}" cat /tmp/shellui-error-log.conf)"
+expected_err="$(printf 'error_log syslog:server=127.0.0.1:%s,tag=website warn;\nerror_log /dev/null emerg;\n' "${SYSLOG_PORT}")"
+[[ "${syslog_err_conf}" == "${expected_err}" ]] || {
+  printf 'ERROR: syslog error log config is %s\n' "${syslog_err_conf}" >&2
+  exit 1
+}
 
+# An unreadable file logs the request line at crit. That line must reach syslog
+# and must not show up on stdout or stderr.
+docker exec -u 0 "${SYSLOG_NAME}" sh -c 'printf x >/usr/share/nginx/html/unreadable-error-check.txt && chmod 000 /usr/share/nginx/html/unreadable-error-check.txt'
 request_privacy_log "http://127.0.0.1:${PORT}"
+curl -sS -o /dev/null \
+  -H 'Referer: https://error-referer.invalid/page?err=ERRREFERER99' \
+  "http://127.0.0.1:${PORT}/unreadable-error-check.txt?err=ERRQUERY99"
 set +e
 wait "${UDP_PID}"
 udp_status=$?
@@ -406,6 +439,9 @@ if [[ "${udp_status}" -ne 0 ]]; then
 fi
 assert_present "syslog access log" '"client_ip":"203.0.113.0"' "${syslog_capture}"
 assert_log_omits_private_fields "syslog access log" "${syslog_capture}"
+assert_present "syslog error log" 'Permission denied' "${syslog_capture}"
+assert_present "syslog error log" 'ERRQUERY99' "${syslog_capture}"
+assert_present "syslog error log" 'ERRREFERER99' "${syslog_capture}"
 
 syslog_out="$(mktemp)"
 syslog_err="$(mktemp)"
@@ -413,8 +449,12 @@ docker logs "${SYSLOG_NAME}" >"${syslog_out}" 2>"${syslog_err}"
 assert_absent "syslog mode container logs" '"client_ip"' "${syslog_out}" "${syslog_err}"
 assert_absent "syslog mode container logs" '203.0.113' "${syslog_out}" "${syslog_err}"
 assert_log_omits_private_fields "syslog mode container logs" "${syslog_out}" "${syslog_err}"
+assert_absent "syslog mode container logs" 'Permission denied' "${syslog_out}" "${syslog_err}"
+assert_absent "syslog mode container logs" 'ERRQUERY99' "${syslog_out}" "${syslog_err}"
+assert_absent "syslog mode container logs" 'ERRREFERER99' "${syslog_out}" "${syslog_err}"
+assert_absent "syslog mode container logs" 'error-referer.invalid' "${syslog_out}" "${syslog_err}"
 
-rm -f "${stdout_log}" "${stderr_log}" "${syslog_capture}" "${syslog_out}" "${syslog_err}"
+rm -f "${stdout_log}" "${stderr_log}" "${syslog_capture}" "${syslog_ready}" "${syslog_out}" "${syslog_err}"
 trap - EXIT
 cleanup_syslog
 

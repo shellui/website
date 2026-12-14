@@ -37,7 +37,7 @@ GitHub Actions run on every pull request and on pushes to `develop` / `main`:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check, website image smoke test (including truncated access logs) |
+| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check, website image smoke test (including truncated access logs and syslog error logs) |
 | `pre-release.yml` | PRs into `main` (and manual dispatch) | `package.json` ↔ `CHANGELOG.md` version alignment, no active Unreleased section, full build + verify |
 
 Locally:
@@ -75,6 +75,14 @@ The path drops the query string and stops at 200 characters. The User-Agent stop
 Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` on the Coolify service to the SigNoz host and UDP port. The tag defaults to `website`. With that address set, syslog is the only access log. With it unset, the same line goes to stdout.
 
 The image default log (full client IP) is off. The field list is in the [Docker image readme](../docker/README.md).
+
+### Error logs
+
+nginx writes `error_log` to stderr at `crit` or more severe when `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` is unset. Local Docker logs keep critical failures.
+
+With the address set, nginx writes `error_log` to the same syslog server at `warn` or more severe. The tag is `SHELLUI_ACCESS_LOG_SYSLOG_TAG`, and the default is `website`. stderr does not receive a copy.
+
+An error line can include the request, the query string, and the Referer. The collector receives that line.
 
 ### Security headers
 
