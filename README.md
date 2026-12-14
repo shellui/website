@@ -37,11 +37,13 @@ npm run build && npm run verify
 npm run pre-release   # same checks as the develop to main gate
 ```
 
-Every push to `main` deploys `_site/` to GitHub Pages. That deploy stays until DNS moves to the `shellui/website` image. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
+A GitHub release publishes the `shellui/website` image. Coolify runs that image on the VPS, and Caddy terminates TLS. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Docker
 
 The production image is `shellui/website`. It serves the built site on port `8080` as user `101`, and `GET /health` returns `200`. A GitHub release publishes the image. Headers come from [`infra/security-headers.json`](infra/security-headers.json).
+
+Access logs keep a truncated client address and omit the query string and the Referer. Error logs use that same syslog address, or stderr at `crit` when it is unset. The [Docker image readme](docker/README.md) lists the fields and the SigNoz syslog setting.
 
 ```bash
 docker build -t shellui-website:dev .

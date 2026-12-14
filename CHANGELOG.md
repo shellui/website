@@ -21,6 +21,27 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [0.11.1] - 2026-12-14
+
+### 🗑 Removed
+
+- Removed the GitHub Pages deploy (`CNAME` and `.github/workflows/pages.yml`). shellui.com is the `shellui/website` image on the VPS: Coolify runs the container, and Caddy terminates TLS. A GitHub release publishes the image to Docker Hub.
+
+### 🛠 Improvements
+
+- IndexNow runs after the Docker image publish succeeds, and on manual dispatch. It reads the live sitemap on shellui.com.
+- The weekly security-header check is on again. It requests `https://shellui.com/`.
+
+### 📚 Documentation
+
+- README, development notes, and the security-header notes describe the Docker image on the VPS.
+
+### 🔒 Security
+
+- Access logs store a truncated client address: the last `X-Forwarded-For` value, IPv4 with the last octet set to `0`, IPv6 kept to the first 48 bits, and `-` for anything else. The path drops the query string and stops at 200 characters. The User-Agent stops at 200 characters. The Referer is omitted. `GET /health` is not logged.
+- Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` to the SigNoz host and UDP port to send that JSON line over syslog. The tag defaults to `website`. With the address set, syslog is the only access log. With it unset, the same line goes to stdout. The image default log (full client IP) is off.
+- With `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` set, `error_log` goes to that syslog sink at `warn` or more severe. The tag matches the access log. stderr is not an error log destination. With the address unset, `error_log` stays on stderr at `crit` or more severe.
+
 ## [0.11.0] - 2026-12-08
 
 ### ✨ Feature
