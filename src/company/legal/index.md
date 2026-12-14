@@ -6,7 +6,7 @@ heading: Legal notice
 lede: Legal information for shellui.com, the website of a free and open-source project (Switzerland).
 ---
 
-Last updated: 2026-11-01
+Last updated: 14 December 2026
 
 ## Publisher
 
@@ -18,7 +18,7 @@ shellui.com presents Shellui, a free and open-source project under the MIT Licen
 
 ## Hosting
 
-- Website: GitHub Pages, GitHub, Inc., United States.
+- Website: OVH SAS, 2 rue Kellermann, 59100 Roubaix, France ([ovhcloud.com](https://www.ovhcloud.com)). The server is in France, in the European Union.
 - Waitlist, newsletter and demo forms: Shellui email service on OVHcloud servers in Gravelines, France. Emails are sent through Resend.
 - Emails you send to shellui.com addresses: Fastmail, Australia.
 

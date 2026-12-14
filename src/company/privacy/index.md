@@ -6,7 +6,7 @@ heading: Privacy policy
 lede: How shellui.com handles your personal data.
 ---
 
-Last updated: 2026-11-01
+Last updated: 14 December 2026
 
 This policy covers the website shellui.com, the presentation site of Shellui, a free and open-source project under the MIT License.
 
@@ -24,7 +24,7 @@ There is no EU representative and no data protection officer.
 
 ### 2.1 Visiting the site
 
-shellui.com is a static site served by GitHub Pages. When you load a page, GitHub receives your IP address, browser details, the page you asked for and the time, as technical server logs. We do not see or keep these logs.
+shellui.com is a static site hosted by OVH SAS (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France. The server is in France, in the European Union. When you load a page, OVH stores your IP address, browser details, the page you asked for and the time as technical logs. Hosting does not transfer those logs outside the European Union.
 
 - Purpose: deliver the site and protect it from abuse.
 - Legal basis: legitimate interest in running a working, secure website (GDPR Art. 6(1)(f)).
@@ -64,7 +64,7 @@ We do not sell your data, do not use it for advertising and do not profile you.
 
 | Provider | Role | Data | Location |
 | --- | --- | --- | --- |
-| GitHub, Inc. | Website hosting | IP address, technical logs | United States |
+| OVH SAS (OVHcloud) | Website hosting for shellui.com | IP address, technical logs | France (European Union) |
 | OVH SAS (OVHcloud) | Server hosting for the Shellui email service, which stores form sign-ups | Form data | France (Gravelines) |
 | Resend (Plus Five Five, Inc.) | Sends confirmation emails and newsletters | Email address, email content, delivery status | United States |
 | Fastmail Pty Ltd | Mailbox for messages you send us | Your email and message | Australia |
@@ -90,7 +90,7 @@ You can ask for a copy of these safeguards at privacy@shellui.com.
 | Demo request | Until the demo is done, then 12 months |
 | Sent email records in the email service | 30 days |
 | Emails you send us | As long as needed to answer, then 12 months |
-| GitHub server logs | Set by GitHub, see the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
+| Website server logs at OVH | Held in France. Hosting does not transfer them outside the European Union |
 
 Email addresses are stored encrypted in the email service.
 
