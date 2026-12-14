@@ -14,7 +14,7 @@ usage() {
   cat <<'EOF'
 Usage: ./tools/pre-release-check.sh [options]
 
-Checks the site is ready to release to main / GitHub Pages:
+Checks the site is ready to release to main:
   1. Version alignment (package.json ↔ CHANGELOG dated entry)
   2. No Unreleased placeholder left as the top entry
   3. Production build + _site smoke checks

@@ -7,11 +7,8 @@ on:
         description: URL to check (default shellui.com)
         required: false
         default: https://shellui.com/
-  # Weekly schedule stays paused. shellui.com is still GitHub Pages, which
-  # cannot send these headers. Restore the cron only after DNS points at the
-  # website image.
-  # schedule:
-  #   - cron: "0 12 * * 1"
+  schedule:
+    - cron: "0 12 * * 1"
 
 permissions:
   contents: read

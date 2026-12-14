@@ -21,6 +21,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [Unreleased]
+
+### 🗑 Removed
+
+- Removed the GitHub Pages deploy (`CNAME` and `.github/workflows/pages.yml`). shellui.com is the `shellui/website` image on the VPS: Coolify runs the container, and Caddy terminates TLS. A GitHub release publishes the image to Docker Hub.
+
+### 🛠 Improvements
+
+- IndexNow runs after the Docker image publish succeeds, and on manual dispatch. It reads the live sitemap on shellui.com.
+- The weekly security-header check is on again. It requests `https://shellui.com/`.
+
+### 📚 Documentation
+
+- README, development notes, and the security-header notes describe the Docker image on the VPS.
+
 ## [0.11.0] - 2026-12-08
 
 ### ✨ Feature

@@ -132,9 +132,9 @@ function fingerprintSite(outputDir) {
     })
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
-  // GitHub Pages caches every file for 10 minutes and does not allow custom
-  // Cache-Control headers. Keep stable filenames and bust caches with ?v=hash
-  // so a stale HTML document still finds assets after a deploy.
+  // HTML keeps stable asset names and adds ?v=<content hash>.
+  // nginx caches /assets/ for one year as immutable, and marks HTML no-cache,
+  // so a revalidated page requests the new bytes.
   const manifest = new Map();
   for (const file of hashable) {
     rewriteContents(file, manifest);
@@ -214,7 +214,6 @@ export default async function (eleventyConfig) {
   eleventyConfig.addWatchTarget("content/guidelines/");
 
   eleventyConfig.addPassthroughCopy({
-    CNAME: "CNAME",
     "brand-assets": "brand-assets",
     img: "img",
     "favicon.ico": "favicon.ico",

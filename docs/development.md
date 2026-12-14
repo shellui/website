@@ -49,16 +49,11 @@ npm run pre-release          # same checks as the develop → main gate
 
 ## Deploy
 
-Two publishes stay side by side until DNS moves.
+A GitHub release publishes the `shellui/website` image to Docker Hub (`.github/workflows/publish.yml`). Coolify runs that image on the VPS. Caddy terminates TLS in front of the container.
 
-| Publish | When | What |
-| --- | --- | --- |
-| GitHub Pages | Push to `main` (`.github/workflows/pages.yml`) | `_site/` on GitHub Pages, custom domain `shellui.com` |
-| Docker Hub | GitHub release (`.github/workflows/publish.yml`) | `shellui/website` image for the VPS |
+After that publish succeeds, `.github/workflows/indexnow.yml` submits the live sitemap to IndexNow. You can run the workflow by hand. It reads `https://shellui.com/sitemap.xml`, so the list is the sitemap shellui.com is serving at that moment.
 
-After the first Pages deploy, set the repository Pages source to **GitHub Actions** (not "Deploy from branch").
-
-Missing URLs are served from `_site/404.html`. GitHub Pages only uses that filename at the site root (not `/404/index.html`). The image does the same with nginx `error_page 404`.
+Missing URLs are served from `_site/404.html` at the site root. nginx `error_page` uses that file. Do not publish `/404/index.html`.
 
 ### Production image
 
@@ -73,13 +68,13 @@ Run notes for Docker Hub are in [`docker/README.md`](../docker/README.md).
 
 ### Security headers
 
-GitHub Pages cannot emit CSP, HSTS, or other response headers. The image sends [`infra/security-headers.json`](../infra/security-headers.json) on every response, including `/health` and early errors such as 400. nginx does not serve dotfiles. `/.well-known` redirects to `/.well-known/`. nginx does not keep a second copy of the header values. Rollout notes: [`docs/deploy-security-headers.md`](deploy-security-headers.md).
+The image sends [`infra/security-headers.json`](../infra/security-headers.json) on every response, including `/health` and early errors such as 400. nginx does not serve dotfiles. `/.well-known` redirects to `/.well-known/`. nginx does not keep a second copy of the header values. Rollout notes: [`docs/deploy-security-headers.md`](deploy-security-headers.md).
 
 ```bash
 ./tools/verify-security-headers.sh http://127.0.0.1:8080/
 ```
 
-The weekly production check stays paused until DNS points at this image.
+`.github/workflows/security-headers.yml` checks `https://shellui.com/` every Monday at 12:00 UTC. You can run it by hand.
 
 Dependabot watches `package-lock.json` and GitHub Actions (`.github/dependabot.yml`). Nunjucks autoescape and intentional raw HTML are documented in [`docs/security-html-policy.md`](security-html-policy.md).
 
