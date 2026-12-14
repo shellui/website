@@ -8,8 +8,9 @@ This image serves the Shellui website and the guidelines. nginx serves the stati
 - **Port**: `8080`
 - **User**: `101` (non-root)
 - **Health**: `GET /health` returns `200` and the body `ok`
+- **Access log**: truncated JSON on stdout, or UDP syslog when `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` is set
 
-The image reads no environment variables and stores no secrets. The publish workflow builds `linux/amd64` and `linux/arm64`.
+The image stores no secrets. It reads `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` and `SHELLUI_ACCESS_LOG_SYSLOG_TAG` for the access log. The publish workflow builds `linux/amd64` and `linux/arm64`.
 
 ## Run the image
 
@@ -48,6 +49,30 @@ The publish workflow pushes these tags:
 - **`latest`**: the highest stable release
 
 A pre-release, or a stable tag below the highest, leaves `latest` on the highest stable release.
+
+## Access logs
+
+nginx writes one JSON line per response. `GET /health` is not logged. The line uses the `shellui_access` format in `docker/nginx.conf`.
+
+The client address is the last value in `X-Forwarded-For`. Caddy appends that value, so the log follows the connecting client.
+
+IPv4 is written with the last octet set to `0`. IPv6 keeps the first 48 bits. Any other value is `-`.
+
+The path has no query string and stops at 200 characters. The User-Agent stops at 200 characters. The Referer header is not logged.
+
+Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` to the SigNoz host and User Datagram Protocol (UDP) port. `SHELLUI_ACCESS_LOG_SYSLOG_TAG` defaults to `website`.
+
+The address allows letters, digits, `.`, `:`, `_`, and `-`. The tag allows letters, digits, and `_`. Any other character stops the container.
+
+With the address set, syslog is the only access log. With the address unset, the same JSON line goes to stdout. The image default log, which stored the full client IP and the Referer, is turned off.
+
+```bash
+docker run --rm -p 8080:8080 \
+  -e SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS=192.0.2.10:514 \
+  shellui/website:latest
+```
+
+`192.0.2.10:514` stands in for the SigNoz syslog host and UDP port.
 
 ## Health check
 

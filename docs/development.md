@@ -37,7 +37,7 @@ GitHub Actions run on every pull request and on pushes to `develop` / `main`:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check, website image smoke test |
+| `ci.yml` | PRs + pushes to `develop`/`main` | `npm ci`, production build, `_site` smoke checks, secret scan, `npm audit`, naming/hygiene, markdown link check, website image smoke test (including truncated access logs) |
 | `pre-release.yml` | PRs into `main` (and manual dispatch) | `package.json` ↔ `CHANGELOG.md` version alignment, no active Unreleased section, full build + verify |
 
 Locally:
@@ -65,6 +65,16 @@ docker run --rm -p 8080:8080 shellui-website:dev
 ```
 
 Run notes for Docker Hub are in [`docker/README.md`](../docker/README.md).
+
+### Access logs
+
+The image logs each response as one JSON line and skips `GET /health`. The client address is the last `X-Forwarded-For` value, which is the address Caddy appends. IPv4 is written with the last octet set to `0`. IPv6 keeps the first 48 bits.
+
+The path drops the query string and stops at 200 characters. The User-Agent stops at 200 characters. The Referer is omitted.
+
+Set `SHELLUI_ACCESS_LOG_SYSLOG_ADDRESS` on the Coolify service to the SigNoz host and UDP port. The tag defaults to `website`. With that address set, syslog is the only access log. With it unset, the same line goes to stdout.
+
+The image default log (full client IP) is off. The field list is in the [Docker image readme](../docker/README.md).
 
 ### Security headers
 
