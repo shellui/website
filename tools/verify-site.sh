@@ -13,7 +13,6 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 required_files=(
   index.html
   404.html
-  CNAME
   robots.txt
   llms.txt
   sitemap.xml
@@ -52,12 +51,9 @@ for rel in "${required_files[@]}"; do
   [[ -f "${SITE}/${rel}" ]] || fail "missing ${rel} in _site/"
 done
 
-cname="$(tr -d '[:space:]' < "${SITE}/CNAME")"
-[[ "${cname}" == "shellui.com" ]] || fail "CNAME must be shellui.com (got: ${cname})"
-
-# GitHub Pages custom 404 must be a root file, not /404/index.html
-[[ -f "${SITE}/404.html" ]] || fail "404.html must exist at site root for GitHub Pages"
-[[ ! -f "${SITE}/404/index.html" ]] || fail "do not publish /404/index.html — use root 404.html"
+# nginx error_page serves the root 404.html, not /404/index.html
+[[ -f "${SITE}/404.html" ]] || fail "404.html must exist at the site root"
+[[ ! -f "${SITE}/404/index.html" ]] || fail "do not publish /404/index.html; use root 404.html"
 
 # Homepage must mention the product name
 grep -q 'Shellui' "${SITE}/index.html" || fail "index.html does not contain 'Shellui'"

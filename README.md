@@ -37,7 +37,7 @@ npm run build && npm run verify
 npm run pre-release   # same checks as the develop to main gate
 ```
 
-Every push to `main` deploys `_site/` to GitHub Pages. That deploy stays until DNS moves to the `shellui/website` image. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
+A GitHub release publishes the `shellui/website` image. Coolify runs that image on the VPS, and Caddy terminates TLS. The stack, the islands, CI, deploy and security headers are in [docs/development.md](docs/development.md). Changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Docker
 

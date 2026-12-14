@@ -1,0 +1,30 @@
+name: IndexNow
+
+# Submits the live sitemap after the website image is published.
+# The ping reads shellui.com, so it describes whatever image is serving then.
+on:
+  workflow_run:
+    workflows: ["Publish Docker image"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  indexnow:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Ping IndexNow with sitemap URLs
+        run: |
+          key=$(jq -r .indexNowKey src/_data/site.json)
+          host=shellui.com
+          urls=$(curl -fsS "https://$host/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed 's#</\?loc>##g' | jq -R . | jq -sc .)
+          body=$(jq -nc --arg host "$host" --arg key "$key" --argjson urls "$urls" \
+            '{host:$host,key:$key,keyLocation:("https://"+$host+"/"+$key+".txt"),urlList:$urls}')
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' -d "$body" || echo fail)
+          echo "IndexNow response: $code"

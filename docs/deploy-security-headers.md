@@ -1,6 +1,6 @@
 # Security headers for shellui.com
 
-shellui.com is still GitHub Pages. Pages cannot send response headers. The production target is the `shellui/website` image on the VPS. nginx in that image sends the headers in [`infra/security-headers.json`](../infra/security-headers.json). The weekly header check stays paused until DNS points at that image.
+shellui.com is the `shellui/website` image on the VPS. nginx in that image sends the headers in [`infra/security-headers.json`](../infra/security-headers.json). Caddy terminates TLS in front of the container.
 
 ## Image
 
@@ -11,7 +11,7 @@ docker build -t shellui-website:dev .
 docker run --rm -p 8080:8080 shellui-website:dev
 ```
 
-A GitHub release publishes `shellui/website` to Docker Hub. GitHub Pages (`.github/workflows/pages.yml`) still deploys `main` until DNS moves.
+A GitHub release publishes `shellui/website` to Docker Hub. Coolify runs that image on the VPS.
 
 Put TLS in front of the container. Browsers ignore `Strict-Transport-Security` on plain HTTP. HSTS is `max-age=31536000; includeSubDomains` and does not include `preload`.
 
@@ -31,10 +31,10 @@ Against the running image:
 ./tools/verify-security-headers.sh http://127.0.0.1:8080/
 ```
 
-Against production, after DNS moves:
+Against production:
 
 ```bash
 ./tools/verify-security-headers.sh https://shellui.com/
 ```
 
-The manual workflow `.github/workflows/security-headers.yml` stays available. Its weekly schedule stays off until the public site is served by this image.
+`.github/workflows/security-headers.yml` runs that check every Monday, and you can run it by hand.
