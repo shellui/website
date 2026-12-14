@@ -35,6 +35,7 @@ See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog
 ### 📚 Documentation
 
 - README, development notes, and the security-header notes describe the Docker image on the VPS.
+- The privacy policy and the legal notice name OVH SAS, 2 rue Kellermann, 59100 Roubaix, France, as the host of shellui.com. The server is in France, in the European Union.
 
 ## [0.11.0] - 2026-12-08
 
