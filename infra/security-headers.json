@@ -1,7 +1,7 @@
 {
-  "comment": "Canonical response headers for the Shellui website image. nginx reads this file at image build. script-src hashes src/_includes/theme-boot.js and keeps 'unsafe-eval' because Alpine evaluates expressions with new Function. HSTS omits preload.",
+  "comment": "Canonical response headers for the Shellui website image. nginx reads this file at image build. script-src hashes src/_includes/theme-boot.js and keeps 'unsafe-eval' because Alpine evaluates expressions with new Function. challenges.cloudflare.com is allowed for Turnstile on the public forms. HSTS omits preload.",
   "headers": {
-    "Content-Security-Policy": "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'sha256-n3syYBR9Xp393EED4vw5XkojOLRMdC5BNx0sa/++uoc=' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://email.shellui.com; upgrade-insecure-requests",
+    "Content-Security-Policy": "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'sha256-n3syYBR9Xp393EED4vw5XkojOLRMdC5BNx0sa/++uoc=' 'unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://email.shellui.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; upgrade-insecure-requests",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",

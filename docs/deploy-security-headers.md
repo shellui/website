@@ -19,7 +19,7 @@ Put TLS in front of the container. Browsers ignore `Strict-Transport-Security` o
 
 `infra/security-headers.json` is the only header list. The image build writes it into the nginx snippet.
 
-`script-src` allows `'self'`, the hash of `src/_includes/theme-boot.js`, and `'unsafe-eval'`. Alpine evaluates template expressions with `new Function`, so `'unsafe-eval'` stays. The theme boot script stays inline so the first paint can set the dark theme. Its hash replaces `'unsafe-inline'`. `style-src` still allows `'unsafe-inline'` for style attributes.
+`script-src` allows `'self'`, the hash of `src/_includes/theme-boot.js`, `'unsafe-eval'`, and `https://challenges.cloudflare.com`. Alpine evaluates template expressions with `new Function`, so `'unsafe-eval'` stays. The theme boot script stays inline so the first paint can set the dark theme. Its hash replaces `'unsafe-inline'`. `style-src` still allows `'unsafe-inline'` for style attributes. `frame-src` and `connect-src` allow `https://challenges.cloudflare.com` for Cloudflare Turnstile on the waitlist, newsletter, and demo forms.
 
 `frame-ancestors 'none'` and `X-Frame-Options: DENY` keep the marketing site out of frames.
 
