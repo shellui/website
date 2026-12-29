@@ -12,7 +12,7 @@
 {%- set nlButton = newsletterButton or "Subscribe" -%}
 
 {%- macro nlForm(id, action, extraClass) -%}
-  <form class="newsletter-form {{ extraClass }}" action="{{ action }}" method="post" novalidate>
+  <form class="newsletter-form {{ extraClass }}" action="{{ action }}" method="post" novalidate{% if turnstile.siteKey %} data-turnstile-sitekey="{{ turnstile.siteKey }}"{% endif %}>
     <div class="flex gap-x-3">
       <label for="{{ id }}-email" class="sr-only">Email address</label>
       <input
@@ -37,6 +37,7 @@
         {{ nlButton }}
       </button>
     </div>
+    {% include "turnstile-widget.njk" %}
     <p id="{{ id }}-status" class="mt-3 min-h-6 text-sm/6 text-muted-foreground" role="status" aria-live="polite"></p>
     {%- if not newsletterHideNotice %}
     <p class="text-xs/5 text-muted-foreground">

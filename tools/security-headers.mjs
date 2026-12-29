@@ -27,6 +27,15 @@ export function assertSecurityHeaders(headers) {
   if (!/script-src[^;]*'unsafe-eval'/.test(csp)) {
     errors.push("script-src must include 'unsafe-eval' for Alpine expressions");
   }
+  if (!/script-src[^;]*https:\/\/challenges\.cloudflare\.com/.test(csp)) {
+    errors.push("script-src must allow https://challenges.cloudflare.com for Turnstile");
+  }
+  if (!/frame-src[^;]*https:\/\/challenges\.cloudflare\.com/.test(csp)) {
+    errors.push("frame-src must allow https://challenges.cloudflare.com for Turnstile");
+  }
+  if (!/connect-src[^;]*https:\/\/challenges\.cloudflare\.com/.test(csp)) {
+    errors.push("connect-src must allow https://challenges.cloudflare.com for Turnstile");
+  }
   if (!csp.includes("frame-ancestors 'none'")) {
     errors.push("CSP must set frame-ancestors 'none'");
   }

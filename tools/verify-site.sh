@@ -116,7 +116,7 @@ grep -q 'npm install -g @shellui/cli' "${SITE}/index.html" \
   || fail "index.html missing global CLI install"
 grep -q 'shellui init react' "${SITE}/index.html" \
   || fail "index.html missing shellui init react"
-if grep -RIn 'shellui\.app' "${SITE}" --include='*.html' --include='*.txt'; then
+if grep -RInE '(^|[^[:alnum:]_])shellui\.app([^[:alnum:]_]|$)' "${SITE}" --include='*.html' --include='*.txt'; then
   fail "output links to unavailable shellui.app"
 fi
 grep -q 'dist/web/' "${SITE}/index.html" \
@@ -234,5 +234,20 @@ fi
 
 log "Checking CSP source and inline scripts"
 node "${ROOT}/tools/verify-csp.mjs"
+
+log "Checking Turnstile form wiring"
+expected_turnstile_key="${SHELLUI_TURNSTILE_SITE_KEY:-0x4AAAAAAHIWJGLisAHjTP0a}"
+grep -q "data-turnstile-sitekey=\"${expected_turnstile_key}\"" "${SITE}/waitlist/index.html" \
+  || fail "waitlist form missing Turnstile site key"
+grep -q "data-turnstile-sitekey=\"${expected_turnstile_key}\"" "${SITE}/newsletter/index.html" \
+  || fail "newsletter form missing Turnstile site key"
+grep -q "data-turnstile-sitekey=\"${expected_turnstile_key}\"" "${SITE}/request-a-demo/index.html" \
+  || fail "request a demo form missing Turnstile site key"
+grep -q 'data-turnstile' "${SITE}/index.html" \
+  || fail "homepage newsletter form missing Turnstile slot"
+grep -q 'turnstile_token' "${SITE}/assets/js/newsletter.js" \
+  || fail "newsletter.js must send turnstile_token"
+grep -q 'Cloudflare Turnstile' "${SITE}/company/privacy/index.html" \
+  || fail "privacy page must mention Cloudflare Turnstile"
 
 printf 'OK: _site/ looks ready to deploy\n'

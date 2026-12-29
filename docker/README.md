@@ -32,7 +32,7 @@ The image build reads `infra/security-headers.json` and writes one nginx snippet
 - `Permissions-Policy`
 - `Strict-Transport-Security` with `includeSubDomains` and without `preload`
 
-`script-src` allows `'self'`, the hash of the theme boot script, and `'unsafe-eval'` for Alpine expressions. `style-src` allows `'unsafe-inline'`.
+`script-src` allows `'self'`, the hash of the theme boot script, `'unsafe-eval'` for Alpine expressions, and `https://challenges.cloudflare.com`. `style-src` allows `'unsafe-inline'`. `frame-src` and `connect-src` allow `https://challenges.cloudflare.com` for Turnstile.
 
 ## Caching
 

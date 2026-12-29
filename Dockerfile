@@ -13,6 +13,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Public site key only. Empty falls back to the committed production key.
+ARG SHELLUI_TURNSTILE_SITE_KEY=""
+ENV SHELLUI_TURNSTILE_SITE_KEY=$SHELLUI_TURNSTILE_SITE_KEY
 RUN npm run build \
  && node tools/verify-csp.mjs \
  && node tools/render-nginx-security-headers.mjs /tmp/security-headers.conf

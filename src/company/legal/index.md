@@ -6,7 +6,7 @@ heading: Legal notice
 lede: Legal information for shellui.com, the website of a free and open-source project (Switzerland).
 ---
 
-Last updated: 2026-11-01
+Last updated: 2026-12-29
 
 ## Publisher
 
@@ -19,7 +19,7 @@ shellui.com presents Shellui, a free and open-source project under the MIT Licen
 ## Hosting
 
 - Website: GitHub Pages, GitHub, Inc., United States.
-- Waitlist, newsletter and demo forms: Shellui email service on OVHcloud servers in Gravelines, France. Emails are sent through Resend.
+- Waitlist, newsletter and demo forms: Shellui email service on OVHcloud servers in Gravelines, France. Emails are sent through Resend. Cloudflare Turnstile protects those forms from bots when it is enabled.
 - Emails you send to shellui.com addresses: Fastmail, Australia.
 
 ## Personal data
