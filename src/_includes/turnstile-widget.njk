@@ -1,0 +1,4 @@
+{# Cloudflare Turnstile slot. Rendered when a site key is available. #}
+{% if turnstile.siteKey %}
+  <div class="turnstile-slot mt-3 max-w-md" data-turnstile></div>
+{% endif %}

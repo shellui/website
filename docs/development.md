@@ -25,6 +25,20 @@ Every page that uses `layouts/base.njk` gets a **1200×630** PNG at build time (
 
 Redirect stubs (`layout: false`) and non-HTML outputs (feed, sitemap, `llms.txt`) are excluded from generation and verification.
 
+## Turnstile on the forms
+
+The waitlist, newsletter, and request a demo forms post to email-service at `/api/v1/public/newsletters/<id>/subscribe`. Cloudflare Turnstile protects those posts.
+
+Production builds write the public site key `0x4AAAAAAHIWJGLisAHjTP0a` into the form pages. Set `SHELLUI_TURNSTILE_SITE_KEY` only to override that value. The matching secret stays in email-service, never in this repo.
+
+Local `npm start` leaves the widget off unless `SHELLUI_TURNSTILE_SITE_KEY` is set, so the forms still submit during development.
+
+1. Keep a Managed Turnstile widget in Cloudflare for `shellui.com`.
+2. Production image builds use the committed site key. The publish workflow can still pass `SHELLUI_TURNSTILE_SITE_KEY` as a build argument.
+3. In email-service admin, each list (newsletter, waitlist, request a demo) stores the Turnstile site key and secret.
+
+The browser sends the token as `turnstile_token`.
+
 ## Guidelines
 
 Canonical rules live in [`content/guidelines/`](../content/guidelines/) (v2.0.0 in frontmatter). Humans read `/guidelines/` (hub), Brand, Foundations, Writing, Interface, and Print. Agents fetch `/design.md` (alias), `/llms.txt`, and `/llms-full.txt`. Skills live in the `shellui/skills` repo only. Tokens: `tokens/tokens.json`. Downloads: `/guidelines/brand/#downloads` (legacy `/brand-assets/` HTML fallback redirect; files stay under `/brand-assets/*`).

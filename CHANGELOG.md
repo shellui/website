@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 See for sample https://raw.githubusercontent.com/favoloso/conventional-changelog-emoji/master/CHANGELOG.md
 -->
 
+## [0.12.0] - 2026-12-29
+
+### 🔒 Security
+
+- Waitlist, newsletter, and request a demo forms load Cloudflare Turnstile on production builds with site key `0x4AAAAAAHIWJGLisAHjTP0a`. The widget sends `turnstile_token` with the subscribe POST. Local `npm start` keeps the forms working without the widget unless `SHELLUI_TURNSTILE_SITE_KEY` is set.
+
 ## [0.11.1] - 2026-12-14
 
 ### 🗑 Removed

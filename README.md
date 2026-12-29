@@ -18,6 +18,8 @@ npm install
 npm start
 ```
 
+Waitlist, newsletter, and request a demo forms load Cloudflare Turnstile on production builds. Local `npm start` leaves the widget off unless `SHELLUI_TURNSTILE_SITE_KEY` is set. See [Turnstile on the forms](docs/development.md#turnstile-on-the-forms).
+
 Open the local URL Eleventy prints, usually [http://localhost:8080](http://localhost:8080). `npm run build` writes the static site to `_site/`.
 
 ## Guidelines

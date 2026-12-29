@@ -6,7 +6,7 @@ heading: Privacy policy
 lede: How shellui.com handles your personal data.
 ---
 
-Last updated: 2026-11-01
+Last updated: 2026-12-29
 
 This policy covers the website shellui.com, the presentation site of Shellui, a free and open-source project under the MIT License.
 
@@ -29,7 +29,7 @@ shellui.com is a static site served by GitHub Pages. When you load a page, GitHu
 - Purpose: deliver the site and protect it from abuse.
 - Legal basis: legitimate interest in running a working, secure website (GDPR Art. 6(1)(f)).
 
-The site loads no analytics, no advertising, no tracking pixels and no third-party fonts or embeds. Fonts and scripts come from shellui.com itself.
+The site loads no analytics, no advertising, no tracking pixels and no third-party fonts. Fonts come from shellui.com. Pages with a waitlist, newsletter, or demo form load Cloudflare Turnstile when bot protection is enabled. See section 2.4.
 
 ### 2.2 Waitlist and newsletter
 
@@ -52,6 +52,11 @@ To stop abuse, sign-up forms are rate limited. Your IP address is turned into a 
 
 - Legal basis: legitimate interest in security (GDPR Art. 6(1)(f)).
 
+When Cloudflare Turnstile is enabled, the waitlist, newsletter, and demo forms load a Turnstile widget from Cloudflare. Cloudflare checks the browser and may ask you to complete a challenge. The form sends a token with the sign-up. The Shellui email service checks that token with Cloudflare before it accepts the request. Cloudflare receives your IP address, browser details, and the challenge result for that check.
+
+- Purpose: stop automated sign-ups.
+- Legal basis: legitimate interest in security (GDPR Art. 6(1)(f)).
+
 ### 2.5 Emails you send us
 
 If you write to contact@shellui.com, privacy@shellui.com or another shellui.com address, we receive your address and message through Fastmail. We use them only to answer you.
@@ -69,6 +74,7 @@ We do not sell your data, do not use it for advertising and do not profile you.
 | Resend (Plus Five Five, Inc.) | Sends confirmation emails and newsletters | Email address, email content, delivery status | United States |
 | Fastmail Pty Ltd | Mailbox for messages you send us | Your email and message | Australia |
 | Functional Software, Inc. (Sentry) | Error reports from the Shellui email service | Technical error data, which may include an email address | United States |
+| Cloudflare, Inc. | Bot protection on waitlist, newsletter, and demo forms (Turnstile) | IP address, browser details, challenge result | United States |
 
 
 All providers act on our behalf as processors. We may disclose data to authorities when the law requires it.
@@ -122,9 +128,11 @@ We make no decisions about you based only on automated processing.
 
 ## 9. Cookies and browser storage
 
-shellui.com sets no cookies.
+shellui.com sets no cookies of its own.
 
 It stores one item in your browser: `theme` in local storage, which remembers whether you picked light or dark mode. It stays until you clear it and never leaves your device. Because it only does what you asked for, it needs no consent.
+
+When Turnstile is enabled, Cloudflare may store a cookie or similar value in your browser to complete the bot check on a form. That value is used for security, not for advertising.
 
 ## 10. Security
 
